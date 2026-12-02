@@ -9,6 +9,7 @@ def create_model(**kwargs):
         "model": anthropic_settings.default_model,
         "thinking": {"type": "disabled"},
         "model_provider": "anthropic",
+        # "model_provider": "openai",
     }
     config.update(kwargs)
 
