@@ -14,6 +14,7 @@ class QuestionOption(BaseModel):
     )
 
 
+# 当模型识别不了，需要找用户确认配置
 class AskUserQuestionInput(BaseModel):
     """ask_user_question 工具的输入。"""
 

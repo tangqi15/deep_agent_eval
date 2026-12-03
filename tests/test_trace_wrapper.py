@@ -1,10 +1,13 @@
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import Mock
+from typing import cast
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import wrap_model_call
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.runnables import RunnableConfig
+from langgraph_sdk.runtime import ServerRuntime
 from langfuse import Langfuse
 from langfuse._client.resource_manager import LangfuseResourceManager
 from langsmith import Client, tracing_context
@@ -34,8 +37,8 @@ def test_model_generation_stays_under_model_node_with_langsmith_tracing(monkeypa
         return create_agent(FakeListChatModel(responses=["ok"]), middleware=[middleware])
 
     async def run():
-        config = {"configurable": {"thread_id": "test-thread"}}
-        runtime = SimpleNamespace(user=SimpleNamespace(identity="test-user"))
+        config: RunnableConfig = {"configurable": {"thread_id": "test-thread"}}
+        runtime = cast(ServerRuntime, SimpleNamespace(user=SimpleNamespace(identity="test-user")))
         with tracing_context(enabled="local", client=Mock(spec=Client)):
             async with trace_wrapper(agent_factory)(config, runtime) as agent:
                 await agent.ainvoke({"messages": [("user", "hello")]}, config)

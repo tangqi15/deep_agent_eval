@@ -17,6 +17,9 @@ DEFAULT_PROMPTS = {
     ),
 }
 
+DEFAULT_PROMPTS["main_agent_prompts"] = DEFAULT_PROMPTS["main_agent"]
+DEFAULT_PROMPTS["web_agent_prompt"] = DEFAULT_PROMPTS["web_agent"]
+
 
 async def get_prompt(agent_name):
     langfuse = get_client()
@@ -25,6 +28,6 @@ async def get_prompt(agent_name):
         agent_name,
         fallback=DEFAULT_PROMPTS.get(agent_name),
     )
-    if prompt.is_fallback and agent_name == "web_agent":
+    if prompt.is_fallback and agent_name in {"web_agent", "web_agent_prompt"}:
         prompt.config["description"] = "搜索网络、读取网页并核实最新信息，提供来源链接。"
     return prompt

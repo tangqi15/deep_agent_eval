@@ -1,11 +1,17 @@
 import hashlib
 import hmac
+import time
+from threading import Lock
 
 from fastapi import Request
 
+SIGNATURE_TOLERANCE_SECONDS = 300
+_seen_signatures: dict[bytes, float] = {}
+_signature_lock = Lock()
+
 
 async def verify_signature(request: Request, secret: str) -> bool:
-    """验证 Langfuse 请求签名；无密钥或签名无效时返回 False。"""
+    """校验签名及五分钟时效，并在当前进程内拒绝重复请求。"""
     if not secret:
         return False
 
@@ -24,8 +30,15 @@ async def verify_signature(request: Request, secret: str) -> bool:
         return False
 
     try:
+        timestamp_value = int(timestamp)
+        # 兼容以秒或毫秒表示的 Unix 时间戳，签名仍使用原始字符串。
+        timestamp_seconds = timestamp_value / 1000 if timestamp_value >= 10**12 else timestamp_value
         received = bytes.fromhex(signature)
-    except ValueError:
+    except (ValueError, OverflowError):
+        return False
+
+    now = time.time()
+    if abs(now - timestamp_seconds) > SIGNATURE_TOLERANCE_SECONDS:
         return False
 
     expected = hmac.new(
@@ -33,4 +46,14 @@ async def verify_signature(request: Request, secret: str) -> bool:
         timestamp.encode("utf-8") + b"." + await request.body(),
         hashlib.sha256,
     ).digest()
-    return hmac.compare_digest(received, expected)
+    if not hmac.compare_digest(received, expected):
+        return False
+
+    with _signature_lock:
+        for key, expiry in list(_seen_signatures.items()):
+            if expiry < now:
+                del _seen_signatures[key]
+        if expected in _seen_signatures or len(_seen_signatures) >= 10_000:
+            return False
+        _seen_signatures[expected] = timestamp_seconds + SIGNATURE_TOLERANCE_SECONDS
+    return True
