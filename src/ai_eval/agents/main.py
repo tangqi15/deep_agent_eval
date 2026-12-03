@@ -13,9 +13,9 @@ from ai_eval.middlewares.turn_summary import turn_summary
 async def agent_factory():
     web_agent = await web_agent_factory()
     # 这里获取的是 langfuse 中的配置
-    prompt = await get_prompt("main_agent")
+    prompt = await get_prompt("main_agent_prompts")
     model = create_model(**prompt.config.get("model_config", {}))
-    web_agent_prompt = await get_prompt("web_agent")
+    web_agent_prompt = await get_prompt("web_agent_prompt")
     web_sub_agent = CompiledSubAgent(
         name="web_agent",
         description=web_agent_prompt.config.get("description", ""),

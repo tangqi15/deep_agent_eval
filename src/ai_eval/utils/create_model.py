@@ -8,7 +8,8 @@ def create_model(**kwargs):
     config = {
         "model": anthropic_settings.default_model,
         # "thinking": {"type": "disabled"},
-        "thinking": {"type": "enabled", "budget_tokens": 2048},
+        # "thinking": {"type": "enabled", "budget_tokens": 2048},
+        "thinking": {"type": "enabled"},
         "max_tokens": 8192,
         "model_provider": "anthropic",
         # "model_provider": "openai",
