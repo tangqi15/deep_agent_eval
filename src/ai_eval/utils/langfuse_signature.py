@@ -10,6 +10,19 @@ _seen_signatures: dict[bytes, float] = {}
 _signature_lock = Lock()
 
 
+def release_signature(request: Request) -> None:
+    """处理失败时释放已验证请求，允许发送方在有效期内重试。"""
+    signature = request.headers.get("x-langfuse-signature", "").split(",")[-1]
+    if not signature.startswith("v1="):
+        return
+    try:
+        key = bytes.fromhex(signature[3:])
+    except ValueError:
+        return
+    with _signature_lock:
+        _seen_signatures.pop(key, None)
+
+
 async def verify_signature(request: Request, secret: str) -> bool:
     """校验签名及五分钟时效，并在当前进程内拒绝重复请求。"""
     if not secret:
